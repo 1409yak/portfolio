@@ -1,0 +1,61 @@
+{
+  "categories": [
+    {
+      "id": "new-year",
+      "title": "Новогодний",
+      "description": "Новогодний декор и тематические объекты",
+      "tags": ["Blockbench", "Decor", "Pixel Art"],
+      "texture": "projects/New Year/new_year_city.png",
+      "models": [
+        {
+          "id": "ded_moroz_mailbox",
+          "title": "Почтовый ящик Деда Мороза",
+          "category": "Новогодний",
+          "badge": "Decor",
+          "description": "Праздничный почтовый ящик на опоре с элементами декора.",
+          "file": "projects/New Year/ded_moroz_mailbox.glb"
+        },
+        {
+          "id": "gift_stack",
+          "title": "Стопка подарков",
+          "category": "Новогодний",
+          "badge": "Props",
+          "description": "Композиция из подарочных коробок с лентами и бантами.",
+          "file": "projects/New Year/gift_stack.glb"
+        },
+        {
+          "id": "glowing_bauble",
+          "title": "Светящийся шар",
+          "category": "Новогодний",
+          "badge": "Decor",
+          "description": "Новогодний ёлочный шар со светящейся поверхностью.",
+          "file": "projects/New Year/glowing_bauble.glb"
+        },
+        {
+          "id": "mandarin_crate",
+          "title": "Ящик с мандаринами",
+          "category": "Новогодний",
+          "badge": "Props",
+          "description": "Деревянный ящик, наполненный мандаринами.",
+          "file": "projects/New Year/mandarin_crate.glb"
+        },
+        {
+          "id": "snowman_bucket",
+          "title": "Ведро снеговика",
+          "category": "Новогодний",
+          "badge": "Decor",
+          "description": "Декоративный снеговик с ведром на голове.",
+          "file": "projects/New Year/snowman_bucket.glb"
+        },
+        {
+          "id": "year_2027_sign",
+          "title": "Вывеска 2027",
+          "category": "Новогодний",
+          "badge": "Environment",
+          "description": "Объёмная праздничная вывеска с цифрами 2027 и подсветкой.",
+          "file": "projects/New Year/year_2027_sign.glb"
+        }
+      ]
+    }
+  ]
+}
