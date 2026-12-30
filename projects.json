@@ -56,6 +56,55 @@
           "file": "projects/New Year/year_2027_sign.glb"
         }
       ]
+    },
+    {
+      "id": "phones",
+      "title": "Телефоны",
+      "description": "Смартфоны и мобильные устройства",
+      "tags": ["Blockbench", "Tech", "Pixel Art"],
+      "texture": "projects/Phones/phones.png",
+      "models": [
+        {
+          "id": "iphone_18_pro_max",
+          "title": "iPhone 18 Pro Max",
+          "category": "Телефоны",
+          "badge": "Tech",
+          "description": "Флагманский смартфон с блоком камер и детализированным корпусом.",
+          "file": "projects/Phones/iphone_18_pro_max.glb"
+        },
+        {
+          "id": "samsung_s26_ultra",
+          "title": "Samsung S26 Ultra",
+          "category": "Телефоны",
+          "badge": "Tech",
+          "description": "Флагманский смартфон с угловатым корпусом и многомодульной камерой.",
+          "file": "projects/Phones/samsung_s26_ultra.glb"
+        },
+        {
+          "id": "budget_android",
+          "title": "Бюджетный Android",
+          "category": "Телефоны",
+          "badge": "Tech",
+          "description": "Классический Android-смартфон повседневного формата.",
+          "file": "projects/Phones/budget_android.glb"
+        },
+        {
+          "id": "budget_compact",
+          "title": "Компактный смартфон",
+          "category": "Телефоны",
+          "badge": "Tech",
+          "description": "Компактная модель смартфона с лаконичным дизайном.",
+          "file": "projects/Phones/budget_compact.glb"
+        },
+        {
+          "id": "burner_keypad_phone",
+          "title": "Кнопочный телефон",
+          "category": "Телефоны",
+          "badge": "Props",
+          "description": "Простой кнопочный телефон с физическими клавишами и небольшим экраном.",
+          "file": "projects/Phones/burner_keypad_phone.glb"
+        }
+      ]
     }
   ]
 }

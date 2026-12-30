@@ -9,6 +9,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const dom = {
   categoriesWrapper: document.getElementById('categories'),
   categoriesLoading: document.getElementById('categories-loading'),
+  filterBarWrap: document.getElementById('filter-bar-wrap'),
+  filterBar: document.getElementById('filter-bar'),
   statCategories: document.getElementById('stat-categories'),
   statModels: document.getElementById('stat-models'),
   currentYear: document.getElementById('current-year'),
@@ -74,6 +76,7 @@ function getBadgeClass(badge = '') {
   if (key.includes('prop') || key.includes('реквизит')) return 'model-badge model-badge--props';
   if (key.includes('env') || key.includes('окруж')) return 'model-badge model-badge--environment';
   if (key.includes('decor') || key.includes('декор')) return 'model-badge model-badge--decor';
+  if (key.includes('tech') || key.includes('техн')) return 'model-badge model-badge--tech';
   return 'model-badge';
 }
 
@@ -391,8 +394,110 @@ async function processSnapshotQueue() {
 }
 
 /* =========================================================
-   Загрузка категорий и рендер секций
+   Загрузка категорий, фильтрация по тегам и рендер секций
    ========================================================= */
+
+let activeTagFilter = 'all';
+const renderedSections = [];
+
+function normalizeTag(tag) {
+  return String(tag || '').trim().toLowerCase();
+}
+
+function collectUniqueTags(categories) {
+  const seen = new Map();
+  categories.forEach((cat) => {
+    const catTags = Array.isArray(cat.tags) ? cat.tags : [];
+    catTags.forEach((t) => {
+      const key = normalizeTag(t);
+      if (key && !seen.has(key)) seen.set(key, String(t).trim());
+    });
+    const models = Array.isArray(cat.models) ? cat.models : [];
+    models.forEach((m) => {
+      const mTags = Array.isArray(m.tags) ? m.tags : [];
+      mTags.forEach((t) => {
+        const key = normalizeTag(t);
+        if (key && !seen.has(key)) seen.set(key, String(t).trim());
+      });
+    });
+  });
+  return Array.from(seen.values());
+}
+
+function buildFilterBar(tags) {
+  if (!dom.filterBar || !dom.filterBarWrap || tags.length === 0) return;
+
+  dom.filterBar.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = 'filter-chip is-active';
+  allBtn.dataset.tag = 'all';
+  allBtn.setAttribute('aria-pressed', 'true');
+  allBtn.textContent = 'Все';
+  allBtn.addEventListener('click', () => applyTagFilter('all'));
+  dom.filterBar.appendChild(allBtn);
+
+  tags.forEach((tag) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'filter-chip';
+    btn.dataset.tag = normalizeTag(tag);
+    btn.setAttribute('aria-pressed', 'false');
+    btn.textContent = tag;
+    btn.addEventListener('click', () => toggleTagFilter(tag));
+    dom.filterBar.appendChild(btn);
+  });
+
+  dom.filterBarWrap.hidden = false;
+}
+
+function toggleTagFilter(tag) {
+  const key = normalizeTag(tag);
+  if (activeTagFilter === key) {
+    applyTagFilter('all');
+  } else {
+    applyTagFilter(key);
+  }
+}
+
+function applyTagFilter(tagKey) {
+  activeTagFilter = tagKey || 'all';
+
+  // Обновляем активную кнопку в верхней панели фильтров
+  dom.filterBar?.querySelectorAll('.filter-chip').forEach((chip) => {
+    const isActive = chip.dataset.tag === activeTagFilter;
+    chip.classList.toggle('is-active', isActive);
+    chip.setAttribute('aria-pressed', String(isActive));
+  });
+
+  // Фильтруем секции и карточки без пересоздания DOM (превью остаются в памяти)
+  renderedSections.forEach((entry) => {
+    const { section, categoryTagKeys, cards, countEl, tagButtons, track, updateArrows } = entry;
+    const categoryMatches = activeTagFilter === 'all' || categoryTagKeys.has(activeTagFilter);
+
+    let visibleCount = 0;
+    cards.forEach(({ el, modelTagKeys }) => {
+      const showCard = categoryMatches || modelTagKeys.has(activeTagFilter);
+      el.hidden = !showCard;
+      if (showCard) visibleCount++;
+    });
+
+    section.hidden = visibleCount === 0;
+    if (countEl) countEl.textContent = pluralizeModels(visibleCount);
+
+    tagButtons.forEach((btn) => {
+      const isActive = activeTagFilter !== 'all' && btn.dataset.tag === activeTagFilter;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    if (!section.hidden) {
+      track.scrollLeft = 0;
+      requestAnimationFrame(updateArrows);
+    }
+  });
+}
 
 async function loadCategories() {
   try {
@@ -419,9 +524,14 @@ async function loadCategories() {
       return;
     }
 
+    const uniqueTags = collectUniqueTags(categories);
+    buildFilterBar(uniqueTags);
+
+    renderedSections.length = 0;
     categories.forEach((category) => {
-      const section = buildCategorySection(category);
-      dom.categoriesWrapper.appendChild(section);
+      const entry = buildCategorySection(category);
+      renderedSections.push(entry);
+      dom.categoriesWrapper.appendChild(entry.section);
     });
   } catch (err) {
     console.error('Не удалось загрузить projects.json:', err);
@@ -439,6 +549,7 @@ async function loadCategories() {
 function buildCategorySection(category) {
   const models = Array.isArray(category.models) ? category.models : [];
   const tags = Array.isArray(category.tags) ? category.tags : [];
+  const categoryTagKeys = new Set(tags.map(normalizeTag).filter(Boolean));
 
   const section = document.createElement('section');
   section.className = 'project-section';
@@ -450,22 +561,58 @@ function buildCategorySection(category) {
   const header = document.createElement('div');
   header.className = 'project-header';
 
-  const tagsHtml = tags.map((tag) => `<span class="tag-pill">${escapeHtml(tag)}</span>`).join('');
-  header.innerHTML = `
-    <div class="project-info">
-      <div class="project-meta-row">
-        <span class="project-role">Категория</span>
-        <span class="project-count">${pluralizeModels(models.length)}</span>
-      </div>
-      <h2 class="project-title">${escapeHtml(category.title)}</h2>
-      ${category.description ? `<p class="project-description">${escapeHtml(category.description)}</p>` : ''}
-      ${tagsHtml ? `<div class="project-tags">${tagsHtml}</div>` : ''}
-    </div>
-    <div class="carousel-controls">
-      <button type="button" class="arrow-btn" data-dir="prev" aria-label="Прокрутить влево" title="Влево">${ARROW_LEFT_SVG}</button>
-      <button type="button" class="arrow-btn" data-dir="next" aria-label="Прокрутить вправо" title="Вправо">${ARROW_RIGHT_SVG}</button>
-    </div>
+  const info = document.createElement('div');
+  info.className = 'project-info';
+
+  const metaRow = document.createElement('div');
+  metaRow.className = 'project-meta-row';
+  metaRow.innerHTML = `
+    <span class="project-role">Категория</span>
+    <span class="project-count">${pluralizeModels(models.length)}</span>
   `;
+  const countEl = metaRow.querySelector('.project-count');
+  info.appendChild(metaRow);
+
+  const titleEl = document.createElement('h2');
+  titleEl.className = 'project-title';
+  titleEl.textContent = category.title;
+  info.appendChild(titleEl);
+
+  if (category.description) {
+    const descEl = document.createElement('p');
+    descEl.className = 'project-description';
+    descEl.textContent = category.description;
+    info.appendChild(descEl);
+  }
+
+  const tagButtons = [];
+  if (tags.length > 0) {
+    const tagsWrap = document.createElement('div');
+    tagsWrap.className = 'project-tags';
+    tags.forEach((tag) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tag-pill';
+      btn.dataset.tag = normalizeTag(tag);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.title = `Фильтровать по тегу «${tag}»`;
+      btn.textContent = tag;
+      btn.addEventListener('click', () => toggleTagFilter(tag));
+      tagsWrap.appendChild(btn);
+      tagButtons.push(btn);
+    });
+    info.appendChild(tagsWrap);
+  }
+
+  const controls = document.createElement('div');
+  controls.className = 'carousel-controls';
+  controls.innerHTML = `
+    <button type="button" class="arrow-btn" data-dir="prev" aria-label="Прокрутить влево" title="Влево">${ARROW_LEFT_SVG}</button>
+    <button type="button" class="arrow-btn" data-dir="next" aria-label="Прокрутить вправо" title="Вправо">${ARROW_RIGHT_SVG}</button>
+  `;
+
+  header.appendChild(info);
+  header.appendChild(controls);
 
   const viewport = document.createElement('div');
   viewport.className = 'carousel-viewport';
@@ -473,8 +620,13 @@ function buildCategorySection(category) {
   const track = document.createElement('div');
   track.className = 'carousel-track';
 
-  models.forEach((model) => {
-    track.appendChild(buildModelCard(model, category));
+  const cards = models.map((model) => {
+    const el = buildModelCard(model, category);
+    track.appendChild(el);
+    const modelTagKeys = new Set(
+      (Array.isArray(model.tags) ? model.tags : []).map(normalizeTag).filter(Boolean)
+    );
+    return { el, modelTagKeys };
   });
 
   viewport.appendChild(track);
@@ -482,9 +634,13 @@ function buildCategorySection(category) {
   container.appendChild(viewport);
   section.appendChild(container);
 
-  setupCarousel(track, header.querySelector('[data-dir="prev"]'), header.querySelector('[data-dir="next"]'));
+  const updateArrows = setupCarousel(
+    track,
+    controls.querySelector('[data-dir="prev"]'),
+    controls.querySelector('[data-dir="next"]')
+  );
 
-  return section;
+  return { section, categoryTagKeys, cards, countEl, tagButtons, track, updateArrows };
 }
 
 function buildModelCard(model, category) {
@@ -620,6 +776,7 @@ function setupCarousel(track, prevBtn, nextBtn) {
   window.addEventListener('pointercancel', endDrag);
 
   requestAnimationFrame(updateArrows);
+  return updateArrows;
 }
 
 /* =========================================================
